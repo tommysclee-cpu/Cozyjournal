@@ -7,6 +7,7 @@ import { MONTHS, addDays, addMonths, fromKey, monthGrid, startOfMonth, toKey } f
 import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type StoredToken } from './lib/google'
 import { askPersistentStorage, loadDays, loadSettings, saveSettings, type DayPage, type Settings } from './lib/store'
 import { useCalendar } from './lib/useCalendar'
+import { DEMO } from './lib/demo'
 
 type Editor = { event: CalEvent | null; dateKey: string } | null
 
@@ -107,7 +108,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand" onClick={() => setDayKey(null)}>
-          <span className="brand-mark">✿</span> Cozy Journal
+          <span className="brand-mark">✿</span> <span className="brand-text">Cozy Journal</span>
         </div>
         {!dayKey && (
           <div className="month-nav">
@@ -117,7 +118,7 @@ export default function App() {
           </div>
         )}
         <span className="grow" />
-        <button className="btn ghost small" onClick={() => { setMonth(startOfMonth(new Date())); if (dayKey) setDayKey(toKey(new Date())) }}>today</button>
+        <button className="btn ghost small today-btn" onClick={() => { setMonth(startOfMonth(new Date())); if (dayKey) setDayKey(toKey(new Date())) }}>today</button>
         {connected ? (
           <button className={`sync-pill ${cal.state}`} onClick={() => cal.refresh()} title={cal.lastSynced ? `Last synced ${cal.lastSynced.toLocaleTimeString()}` : ''}>
             {cal.state === 'syncing' ? 'syncing…' : cal.state === 'synced' ? '● synced' : cal.state === 'offline' ? 'offline' : 'retry sync'}
@@ -128,6 +129,7 @@ export default function App() {
         <button className="icon" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
       </header>
 
+      {DEMO && <div className="demo-note">Preview with a sample calendar. Your real Google Calendar connects once the app is set up.</div>}
       <main>
         {dayKey ? (
           <DayView

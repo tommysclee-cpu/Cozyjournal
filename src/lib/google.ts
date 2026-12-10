@@ -2,6 +2,7 @@
 // Everything runs in the browser: no server and no client secret.
 
 import { addDays, fromKey, localTimeZone, toKey } from './date'
+import { DEMO, demoCreate, demoDelete, demoList, demoUpdate } from './demo'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
@@ -52,6 +53,7 @@ let gisPromise: Promise<void> | null = null
 
 /** Load Google's sign-in script once. Call it early so a later tap can open the popup right away. */
 export function loadGis(): Promise<void> {
+  if (DEMO) return Promise.resolve()
   if (window.google?.accounts?.oauth2) return Promise.resolve()
   if (!gisPromise) {
     gisPromise = new Promise((resolve, reject) => {
@@ -108,6 +110,7 @@ export function requestToken(clientId: string, firstTime: boolean): Promise<Stor
 }
 
 export function loadToken(): StoredToken | null {
+  if (DEMO) return { accessToken: 'demo', expiresAt: Date.now() + 365 * 864e5 }
   try {
     const t = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null') as StoredToken | null
     return t && t.expiresAt > Date.now() ? t : null
@@ -151,6 +154,7 @@ async function call<T>(token: string, url: string, init: RequestInit = {}): Prom
 
 /** All events (recurring ones expanded) between two local days, end exclusive. */
 export async function listEvents(token: string, fromDay: Date, toDayExclusive: Date): Promise<CalEvent[]> {
+  if (DEMO) return demoList(fromDay, toDayExclusive)
   const out: CalEvent[] = []
   let pageToken = ''
   do {
@@ -211,14 +215,17 @@ export function draftToBody(d: EventDraft) {
 }
 
 export function createEvent(token: string, d: EventDraft): Promise<CalEvent> {
+  if (DEMO) return demoCreate(d)
   return call<CalEvent>(token, API, { method: 'POST', body: JSON.stringify(draftToBody(d)) })
 }
 
 export function updateEvent(token: string, id: string, d: EventDraft): Promise<CalEvent> {
+  if (DEMO) return demoUpdate(id, d)
   return call<CalEvent>(token, `${API}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(draftToBody(d)) })
 }
 
 export function deleteEvent(token: string, id: string): Promise<void> {
+  if (DEMO) return demoDelete(id)
   return call<void>(token, `${API}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 

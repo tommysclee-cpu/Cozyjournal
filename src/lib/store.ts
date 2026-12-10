@@ -1,8 +1,21 @@
 // Journal pages and settings, saved on this device in IndexedDB.
 
-import { createStore, entries, get, set, setMany, getMany } from 'idb-keyval'
+import { createStore, entries as idbEntries, get as idbGet, set as idbSet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
 
-const db = createStore('cozy-journal', 'kv')
+// IndexedDB, or plain memory where the browser blocks it (some private or embedded views).
+let db: UseStore | null = null
+try { db = createStore('cozy-journal', 'kv') } catch { db = null }
+const mem = new Map<IDBValidKey, unknown>()
+let useMem = !db
+async function safe<T>(run: () => Promise<T>, fallback: () => T): Promise<T> {
+  if (useMem) return fallback()
+  try { return await run() } catch { useMem = true; return fallback() }
+}
+const get = <T,>(k: IDBValidKey, _s?: unknown) => safe(() => idbGet<T>(k, db!), () => mem.get(k) as T | undefined)
+const set = (k: IDBValidKey, v: unknown, _s?: unknown) => safe(() => idbSet(k, v, db!), () => { mem.set(k, v) })
+const getMany = <T,>(ks: IDBValidKey[], _s?: unknown) => safe(() => idbGetMany<T>(ks, db!), () => ks.map((k) => mem.get(k) as T))
+const setMany = (pairs: [IDBValidKey, unknown][], _s?: unknown) => safe(() => idbSetMany(pairs, db!), () => { pairs.forEach(([k, v]) => mem.set(k, v)) })
+const entries = (_s?: unknown) => safe(() => idbEntries(db!), () => [...mem.entries()])
 
 export type Tool = 'pen' | 'marker' | 'highlighter'
 export type Stroke = { tool: Tool; color: string; width: number; points: number[] } // x, y, pressure triplets

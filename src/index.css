@@ -280,7 +280,15 @@ textarea.lined {
 @media (max-width: 700px) {
   main { padding: 14px 8px 40px; }
   .month-nav-label { min-width: 0; font-size: 15px; }
-  .brand { font-size: 17px; }
+  .brand { font-size: 22px; }
+  .brand-text, .today-btn { display: none; }
+  .topbar { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .month-nav { margin-left: 0; }
+  .cell-add { display: none; }
+  .cell { padding: 2px 2px 4px; }
+  .day-head .plain { font-size: 14px; }
+  .day-dow { font-size: 32px; }
+  .toolbar { border-radius: 18px; top: 62px; }
   .month-side { grid-template-columns: 1fr; }
   .month-tabs { display: none; }
   .month-layout { grid-template-columns: minmax(0, 1fr); }
@@ -290,3 +298,5 @@ textarea.lined {
   .month-num { font-size: 38px; }
   .month-hint { display: none; }
 }
+
+.demo-note { text-align: center; font-size: 13px; color: var(--ink-soft); background: #f7efe0; padding: 6px 12px; border-bottom: 1px solid #e6dac4; }
