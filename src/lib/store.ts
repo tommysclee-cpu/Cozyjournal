@@ -1,5 +1,6 @@
 // Journal pages and settings, saved on this device in IndexedDB.
 
+import { DEFAULT_GOOGLE_CLIENT_ID } from '../config'
 import { createStore, entries as idbEntries, get as idbGet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
 
 // IndexedDB, or plain memory where the browser blocks it (some private or embedded views).
@@ -78,7 +79,7 @@ export const emptyDay = (): DayPage => ({ text: '', mood: null, habits: {}, stro
 export const emptyMonth = (): MonthPage => ({ focus: ['', '', '', '', ''], note: '' })
 
 const defaultSettings: Settings = {
-  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID,
   weekStartsOn: 0,
   habits: ['Water', 'Move', 'Read', 'Journal', 'Sleep 8h'],
   googleConnectedOnce: false,
