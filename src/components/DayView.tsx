@@ -15,6 +15,7 @@ type Props = {
   onNewEvent: (key: string) => void
   onEditEvent: (e: CalEvent) => void
   onSaved: (key: string, page: DayPage) => void
+  remoteTick: number
 }
 
 export function DayView(p: Props) {
@@ -43,6 +44,19 @@ export function DayView(p: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.dateKey])
+
+  // Another device changed this page: show its copy unless we're mid-edit.
+  const [pageVersion, setPageVersion] = useState(0)
+  useEffect(() => {
+    if (!p.remoteTick || pending.current) return
+    let live = true
+    loadDay(p.dateKey).then((d) => {
+      if (!live || pending.current) return
+      setPage((cur) => (cur && JSON.stringify(cur) === JSON.stringify(d) ? cur : (setPageVersion((v) => v + 1), d)))
+    })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.remoteTick])
 
   // Save when leaving the app too.
   useEffect(() => {
@@ -162,7 +176,7 @@ export function DayView(p: Props) {
       </aside>
 
       <section className="day-main">
-        {page ? <JournalPage key={p.dateKey} page={page} onChange={change} /> : <div className="loading">opening your page…</div>}
+        {page ? <JournalPage key={`${p.dateKey}-${pageVersion}`} page={page} onChange={change} /> : <div className="loading">opening your page…</div>}
       </section>
     </div>
   )

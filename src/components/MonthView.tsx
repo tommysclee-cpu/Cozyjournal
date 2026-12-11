@@ -16,6 +16,7 @@ type Props = {
   onNewEvent: (key: string) => void
   onEditEvent: (e: CalEvent) => void
   onPickMonth: (m: Date) => void
+  remoteTick: number
 }
 
 const TAB_COLORS = ['#c9b8e3', '#b9d6e6', '#bfe0cf', '#f3d99a', '#f6c2a8', '#efb3c0']
@@ -110,7 +111,7 @@ export function MonthView(p: Props) {
       </section>
 
       <aside className="month-side">
-        <FocusCard monthKeyStr={mKey} />
+        <FocusCard monthKeyStr={mKey} remoteTick={p.remoteTick} />
         <HabitCard days={days.filter((d) => d.getMonth() === p.month.getMonth())} habits={p.habits} pages={p.dayPages} />
       </aside>
 
@@ -128,14 +129,13 @@ export function MonthView(p: Props) {
   )
 }
 
-function FocusCard({ monthKeyStr }: { monthKeyStr: string }) {
+function FocusCard({ monthKeyStr, remoteTick }: { monthKeyStr: string; remoteTick: number }) {
   const [page, setPage] = useState<MonthPage | null>(null)
   useEffect(() => {
     let live = true
-    setPage(null)
     loadMonth(monthKeyStr).then((m) => live && setPage(m))
     return () => { live = false }
-  }, [monthKeyStr])
+  }, [monthKeyStr, remoteTick])
 
   const change = (next: MonthPage) => {
     setPage(next)

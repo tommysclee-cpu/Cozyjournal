@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { exportAll, importAll, type Settings } from '../lib/store'
+import { CloudSection } from './CloudSection'
 
 type Props = {
   settings: Settings
@@ -79,6 +80,8 @@ export function SettingsPanel({ settings, connected, onChange, onConnect, onDisc
             onBlur={() => onChange({ ...settings, habits: habitText.split('\n').map((h) => h.trim()).filter(Boolean).slice(0, 8) })}
           />
         </section>
+
+        <CloudSection />
 
         <section>
           <h3>backup</h3>

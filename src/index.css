@@ -300,3 +300,8 @@ textarea.lined {
 }
 
 .demo-note { text-align: center; font-size: 13px; color: var(--ink-soft); background: #f7efe0; padding: 6px 12px; border-bottom: 1px solid #e6dac4; }
+
+.gear { position: relative; }
+.cloud-dot { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: #2f8a5d; border: 1.5px solid #fffdf8; }
+.cloud-dot.syncing { background: #d8a53a; }
+.cloud-dot.error, .cloud-dot.offline { background: #b43a3a; }

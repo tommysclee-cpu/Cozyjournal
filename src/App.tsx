@@ -8,6 +8,7 @@ import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type Stor
 import { askPersistentStorage, loadDays, loadSettings, saveSettings, type DayPage, type Settings } from './lib/store'
 import { useCalendar } from './lib/useCalendar'
 import { DEMO } from './lib/demo'
+import { startCloud, subscribeCloud, type CloudStatus } from './lib/cloud'
 
 type Editor = { event: CalEvent | null; dateKey: string } | null
 
@@ -21,10 +22,23 @@ export default function App() {
   const [dayPages, setDayPages] = useState<Record<string, DayPage | undefined>>({})
   const [toast, setToast] = useState('')
 
+  const [cloud, setCloud] = useState<CloudStatus | null>(null)
+
   useEffect(() => {
     loadSettings().then(setSettings)
     askPersistentStorage()
+    if (!DEMO) startCloud()
+    const off = subscribeCloud(setCloud)
+    // Pages edited on another device: refresh what is on screen.
+    const onRemote = (e: Event) => {
+      const keys = (e as CustomEvent<string[]>).detail
+      if (keys.includes('settings')) loadSettings().then(setSettings)
+      setRemoteTick((n) => n + 1)
+    }
+    window.addEventListener('cozy:remote-change', onRemote)
+    return () => { off(); window.removeEventListener('cozy:remote-change', onRemote) }
   }, [])
+  const [remoteTick, setRemoteTick] = useState(0)
 
   // Load Google's script early so the Connect tap can open its window straight away.
   useEffect(() => {
@@ -51,7 +65,7 @@ export default function App() {
     let live = true
     loadDays(grid.map(toKey)).then((pages) => live && setDayPages(pages))
     return () => { live = false }
-  }, [grid])
+  }, [grid, remoteTick])
 
   const onSaved = useCallback((key: string, page: DayPage) => setDayPages((p) => ({ ...p, [key]: page })), [])
 
@@ -126,7 +140,9 @@ export default function App() {
         ) : (
           <button className="btn small" onClick={() => connect()}>{needsReconnect ? 'reconnect Google' : 'connect Google Calendar'}</button>
         )}
-        <button className="icon" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
+        <button className="icon gear" onClick={() => setShowSettings(true)} aria-label="Settings">
+          ⚙{cloud?.email && <span className={`cloud-dot ${cloud.state}`} title={`Journal sync: ${cloud.state}`} />}
+        </button>
       </header>
 
       {DEMO && <div className="demo-note">Preview with a sample calendar. Your real Google Calendar connects once the app is set up.</div>}
@@ -142,6 +158,7 @@ export default function App() {
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: dayKey })}
             onSaved={onSaved}
+            remoteTick={remoteTick}
           />
         ) : (
           <MonthView
@@ -155,6 +172,7 @@ export default function App() {
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: toKey(new Date()) })}
             onPickMonth={setMonth}
+            remoteTick={remoteTick}
           />
         )}
       </main>

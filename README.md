@@ -5,7 +5,8 @@ A cozy, paper-style journal and planner for the web, made for Safari on iPad wit
 - **Month calendar** with two-way **Google Calendar** sync. Your events show on the month. Add, edit or delete them here and the change goes straight to Google. Changes made elsewhere show up within a minute, or when you come back to the app.
 - **Daily journal pages:** typed notes in a handwriting font, Apple Pencil drawing (pen with pressure, marker, highlighter, eraser), original doodle and word stickers, and lined, dotted, grid or plain paper.
 - **Mood, habits and monthly focus:** pick a mood and tick habits each day. The month page shows a habit tracker, a "focus this month" list and notes.
-- **Private by design:** there is no server. Journal pages stay on your device, in the browser's storage. Calendar data goes only between your device and Google.
+- **Private by design:** there is no server of our own. Journal pages are saved on your device first. Calendar data goes only between your device and Google.
+- **Optional journal sync across devices** through your own free Supabase project. Sign in on the iPad and the phone and your pages, habits and notes stay the same on both.
 
 All art in this app is original.
 
@@ -60,16 +61,35 @@ You can also bake the ID into the build: in Vercel, under **Settings → Environ
 - The app syncs your **primary** calendar. Repeating events can be edited one day at a time.
 - **Back up your journal:** go to Settings → **download backup**. You can restore it on another device the same way.
 
+## 4. Journal sync across devices with Supabase (optional, about 10 minutes, once)
+
+Without this, each device keeps its own journal. With it, every page you write syncs to your own private Supabase database, and your other devices pick it up within a minute. If two devices change the same page, the most recent edit wins.
+
+1. Go to https://supabase.com, click **Start your project**, and sign in with GitHub.
+2. Click **New project**. Name it `cozy-journal`, set a database password and keep it somewhere safe (the app doesn't need it), pick the region closest to you, and click **Create new project**. Wait about a minute.
+3. Create the table: open **SQL Editor → New query**, paste everything from [`supabase/schema.sql`](supabase/schema.sql), and click **Run**. You should see "Success. No rows returned".
+4. Optional, but simpler: go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. Then creating your account works right away, with no confirmation email. It's only you using it.
+5. Get the two values the app needs: go to **Project Settings → API** (it may be called **Data API** / **API Keys**) and copy:
+   - **Project URL**, which looks like `https://abcdefgh.supabase.co`
+   - **anon public** key, a long text starting with `eyJ…`. Use this one, *not* the `service_role` secret.
+6. In Cozy Journal, go to **⚙ Settings → journal sync across devices**. Paste the URL and the anon key, enter your email and a password (at least 6 characters), and tap **create account**. On every other device, paste the same two values and tap **sign in**.
+
+A small dot on the ⚙ button shows sync status: green is synced, yellow is syncing, red means there's a problem (open Settings to see it). The anon key is safe to have in the app. Row-level security in `schema.sql` means only your signed-in account can read or change your rows.
+
+You can also bake the two values into the build in Vercel with the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+
 ## Tech
 
-Vite, React and TypeScript. Google Identity Services (token model) and Google Calendar API v3 (`calendar.events` scope). IndexedDB (via `idb-keyval`) for journal pages and settings.
+Vite, React and TypeScript. Google Identity Services (token model) and Google Calendar API v3 (`calendar.events` scope). IndexedDB (via `idb-keyval`) for journal pages and settings. Optional Supabase (`@supabase/supabase-js`) for journal sync.
 
 ```
 src/
   App.tsx                 app shell, sign-in, routing between month and day
   lib/google.ts           Google sign-in + Calendar API calls
   lib/useCalendar.ts      two-way sync: fetch, refresh every minute, instant edits pushed to Google
-  lib/store.ts            journal pages, month notes, settings, backup/restore
+  lib/store.ts            journal pages, month notes, settings, backup/restore (IndexedDB)
+  lib/cloud.ts            optional Supabase sync: local-first, newest edit wins
+  lib/demo.ts             sample calendar for the preview build (npm run build:demo)
   lib/stickers.ts         original SVG sticker set and mood faces
   components/MonthView    month grid, focus card, habit tracker, month tabs
   components/DayView      day page: plans, mood, habits, paper
