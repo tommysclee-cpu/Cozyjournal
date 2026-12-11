@@ -66,3 +66,9 @@ export function friendlyTime(d: Date): string {
 export function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
+
+/** The first day of the week containing d. */
+export function startOfWeek(d: Date, weekStartsOn: 0 | 1): Date {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  return addDays(r, -((r.getDay() - weekStartsOn + 7) % 7))
+}

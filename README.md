@@ -4,6 +4,7 @@ A cozy, paper-style journal and planner for the web, made for Safari on iPad wit
 
 - **Month calendar** with two-way **Google Calendar** sync. Your events show on the month. Add, edit or delete them here and the change goes straight to Google. Changes made elsewhere show up within a minute, or when you come back to the app.
 - **Daily journal pages:** typed notes in a handwriting font, Apple Pencil drawing (pen with pressure, marker, highlighter, eraser), original doodle and word stickers, and lined, dotted, grid or plain paper.
+- **Week view:** a weekly spread with each day's Google events (add, edit, delete), a notes area per day, top priorities and a note to self for the week, and a tap-to-tick habit grid.
 - **Mood, habits and monthly focus:** pick a mood and tick habits each day. The month page shows a habit tracker, a "focus this month" list and notes.
 - **Private by design:** there is no server of our own. Journal pages are saved on your device first. Calendar data goes only between your device and Google.
 - **Optional journal sync across devices** through your own free Supabase project. Sign in on the iPad and the phone and your pages, habits and notes stay the same on both.

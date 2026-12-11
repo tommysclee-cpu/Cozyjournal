@@ -48,7 +48,7 @@ export async function applyRemote(key: string, value: unknown, stamp: number): P
 /** Every syncable item: day pages, month pages and settings. */
 export async function allItemKeys(): Promise<string[]> {
   const all = await entries()
-  return all.map(([k]) => String(k)).filter((k) => k.startsWith('day:') || k.startsWith('month:') || k === 'settings')
+  return all.map(([k]) => String(k)).filter((k) => k.startsWith('day:') || k.startsWith('week:') || k.startsWith('month:') || k === 'settings')
 }
 
 export type Tool = 'pen' | 'marker' | 'highlighter'
@@ -66,6 +66,7 @@ export type DayPage = {
 }
 
 export type MonthPage = { focus: string[]; note: string }
+export type WeekPage = { priorities: string[]; note: string }
 
 export type Settings = {
   clientId: string
@@ -75,6 +76,7 @@ export type Settings = {
 }
 
 export const emptyDay = (): DayPage => ({ text: '', mood: null, habits: {}, strokes: [], stickers: [], paper: 'lines' })
+export const emptyWeek = (): WeekPage => ({ priorities: ['', '', ''], note: '' })
 export const emptyMonth = (): MonthPage => ({ focus: ['', '', '', '', ''], note: '' })
 
 const defaultSettings: Settings = {
@@ -95,6 +97,15 @@ export async function loadDays(keys: string[]): Promise<Record<string, DayPage |
 
 export function saveDay(key: string, page: DayPage) {
   return writeLocal(`day:${key}`, page)
+}
+
+/** weekKey is the first day of the week, "YYYY-MM-DD". */
+export async function loadWeek(weekKey: string): Promise<WeekPage> {
+  return { ...emptyWeek(), ...((await get<WeekPage>(`week:${weekKey}`)) || {}) }
+}
+
+export function saveWeek(weekKey: string, page: WeekPage) {
+  return writeLocal(`week:${weekKey}`, page)
 }
 
 export async function loadMonth(key: string): Promise<MonthPage> {

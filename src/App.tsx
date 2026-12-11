@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DayView } from './components/DayView'
 import { EventEditor } from './components/EventEditor'
 import { MonthView } from './components/MonthView'
+import { WeekView } from './components/WeekView'
 import { SettingsPanel } from './components/SettingsPanel'
-import { MONTHS, addDays, addMonths, fromKey, monthGrid, startOfMonth, toKey } from './lib/date'
+import { MONTHS, addDays, addMonths, fromKey, monthGrid, startOfMonth, startOfWeek, toKey } from './lib/date'
 import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type StoredToken } from './lib/google'
 import { askPersistentStorage, loadDays, loadSettings, saveSettings, type DayPage, type Settings } from './lib/store'
 import { useCalendar } from './lib/useCalendar'
@@ -11,12 +12,23 @@ import { DEMO } from './lib/demo'
 import { startCloud, subscribeCloud, type CloudStatus } from './lib/cloud'
 
 type Editor = { event: CalEvent | null; dateKey: string } | null
+type View = 'month' | 'week'
+
+function savedView(): View {
+  try { return localStorage.getItem('cozy.view') === 'week' ? 'week' : 'month' } catch { return 'month' }
+}
 
 export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [token, setToken] = useState<StoredToken | null>(() => loadToken())
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [dayKey, setDayKey] = useState<string | null>(null)
+  const [view, setViewState] = useState<View>(savedView)
+  const [weekKey, setWeekKey] = useState<string | null>(null) // first day of the shown week
+  const setView = (v: View) => {
+    setViewState(v)
+    try { localStorage.setItem('cozy.view', v) } catch { /* ignore */ }
+  }
   const [editor, setEditor] = useState<Editor>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [dayPages, setDayPages] = useState<Record<string, DayPage | undefined>>({})
@@ -54,8 +66,31 @@ export default function App() {
 
   const weekStartsOn = settings?.weekStartsOn ?? 0
   const grid = useMemo(() => monthGrid(month, weekStartsOn), [month, weekStartsOn])
-  const from = grid[0]
-  const to = addDays(grid[grid.length - 1], 1)
+  // The week shown: the one picked, else this week (or the shown month's first week, if another month is open).
+  const weekStart = useMemo(() => {
+    if (weekKey) return startOfWeek(fromKey(weekKey), weekStartsOn)
+    const now = new Date()
+    const inMonth = now.getMonth() === month.getMonth() && now.getFullYear() === month.getFullYear()
+    return startOfWeek(inMonth ? now : month, weekStartsOn)
+  }, [weekKey, month, weekStartsOn])
+  const showWeek = view === 'week' && !dayKey
+  const from = showWeek ? weekStart : grid[0]
+  const to = showWeek ? addDays(weekStart, 7) : addDays(grid[grid.length - 1], 1)
+
+  const stepWeek = (n: number) => {
+    const next = addDays(weekStart, 7 * n)
+    setWeekKey(toKey(next))
+    setMonth(startOfMonth(addDays(next, 3)))
+  }
+  const backFromDay = () => {
+    if (dayKey && view === 'week') setWeekKey(toKey(startOfWeek(fromKey(dayKey), weekStartsOn)))
+    setDayKey(null)
+  }
+  const goToday = () => {
+    setMonth(startOfMonth(new Date()))
+    setWeekKey(toKey(startOfWeek(new Date(), weekStartsOn)))
+    if (dayKey) setDayKey(toKey(new Date()))
+  }
 
   const onAuthLost = useCallback(() => setToken(null), [])
   const cal = useCalendar(token?.accessToken ?? null, from, to, onAuthLost)
@@ -121,21 +156,35 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand" onClick={() => setDayKey(null)}>
+        <div className="brand" onClick={backFromDay}>
           <span className="brand-mark">✿</span> <span className="brand-text">Cozy Journal</span>
         </div>
         {!dayKey && (
+          <div className="seg view-switch" role="tablist" aria-label="Calendar view">
+            <button role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>month</button>
+            <button role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => { setView('week'); setWeekKey(toKey(weekStart)) }}>week</button>
+          </div>
+        )}
+        {!dayKey && view === 'month' && (
           <div className="month-nav">
-            <button className="icon" onClick={() => setMonth((m) => addMonths(m, -1))} aria-label="Previous month">‹</button>
+            <button className="icon" onClick={() => { setMonth((m) => addMonths(m, -1)); setWeekKey(null) }} aria-label="Previous month">‹</button>
             <span className="month-nav-label">{MONTHS[month.getMonth()]} {month.getFullYear()}</span>
-            <button className="icon" onClick={() => setMonth((m) => addMonths(m, 1))} aria-label="Next month">›</button>
+            <button className="icon" onClick={() => { setMonth((m) => addMonths(m, 1)); setWeekKey(null) }} aria-label="Next month">›</button>
+          </div>
+        )}
+        {showWeek && (
+          <div className="month-nav">
+            <button className="icon" onClick={() => stepWeek(-1)} aria-label="Previous week">‹</button>
+            <span className="month-nav-label">{weekLabel(weekStart)}</span>
+            <button className="icon" onClick={() => stepWeek(1)} aria-label="Next week">›</button>
           </div>
         )}
         <span className="grow" />
-        <button className="btn ghost small today-btn" onClick={() => { setMonth(startOfMonth(new Date())); if (dayKey) setDayKey(toKey(new Date())) }}>today</button>
+        <button className="btn ghost small today-btn" onClick={goToday}>today</button>
         {connected ? (
           <button className={`sync-pill ${cal.state}`} onClick={() => cal.refresh()} title={cal.lastSynced ? `Last synced ${cal.lastSynced.toLocaleTimeString()}` : ''}>
-            {cal.state === 'syncing' ? 'syncing…' : cal.state === 'synced' ? '● synced' : cal.state === 'offline' ? 'offline' : 'retry sync'}
+            <span className="sync-icon">{cal.state === 'syncing' ? '↻' : cal.state === 'synced' ? '●' : '!'}</span>
+            <span className="sync-text">{cal.state === 'syncing' ? 'syncing…' : cal.state === 'synced' ? 'synced' : cal.state === 'offline' ? 'offline' : 'retry sync'}</span>
           </button>
         ) : (
           <button className="btn small" onClick={() => connect()}>{needsReconnect ? 'reconnect Google' : 'connect Google Calendar'}</button>
@@ -154,11 +203,24 @@ export default function App() {
             habits={settings.habits}
             connected={connected}
             onGo={goDay}
-            onBack={() => setDayKey(null)}
+            onBack={backFromDay}
+            backLabel={view === 'week' ? 'week' : MONTHS[fromKey(dayKey).getMonth()]}
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: dayKey })}
             onSaved={onSaved}
             remoteTick={remoteTick}
+          />
+        ) : showWeek ? (
+          <WeekView
+            weekStart={weekStart}
+            events={cal.events}
+            habits={settings.habits}
+            connected={connected}
+            remoteTick={remoteTick}
+            onOpenDay={goDay}
+            onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
+            onEditEvent={(e) => setEditor({ event: e, dateKey: toKey(new Date()) })}
+            onSaved={onSaved}
           />
         ) : (
           <MonthView
@@ -171,7 +233,7 @@ export default function App() {
             onOpenDay={goDay}
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: toKey(new Date()) })}
-            onPickMonth={setMonth}
+            onPickMonth={(m) => { setMonth(m); setWeekKey(null) }}
             remoteTick={remoteTick}
           />
         )}
@@ -201,4 +263,11 @@ export default function App() {
       {toast && <div className="toast" onClick={() => setToast('')}>{toast}</div>}
     </div>
   )
+}
+
+function weekLabel(start: Date): string {
+  const end = addDays(start, 6)
+  const a = `${MONTHS[start.getMonth()].slice(0, 3)} ${start.getDate()}`
+  const b = start.getMonth() === end.getMonth() ? `${end.getDate()}` : `${MONTHS[end.getMonth()].slice(0, 3)} ${end.getDate()}`
+  return `${a} – ${b}`
 }
