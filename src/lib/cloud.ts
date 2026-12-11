@@ -3,6 +3,7 @@
 // Other devices pull changes; for each page the most recently edited copy wins.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config'
 import { allItemKeys, applyRemote, onLocalWrite, readItem } from './store'
 
 const CONFIG_KEY = 'cozy.cloud'
@@ -47,8 +48,8 @@ export function loadCloudConfig(): CloudConfig {
   let saved: Partial<CloudConfig> = {}
   try { saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}') } catch { /* ignore */ }
   return {
-    url: saved.url || import.meta.env.VITE_SUPABASE_URL || '',
-    anonKey: saved.anonKey || import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+    url: saved.url || import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL,
+    anonKey: saved.anonKey || import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_KEY,
   }
 }
 

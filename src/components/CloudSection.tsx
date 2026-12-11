@@ -52,15 +52,18 @@ export function CloudSection() {
         </>
       ) : (
         <>
-          <p className="tiny">Optional. Sign in on each device to keep your journal pages, habits and notes the same everywhere. See "Journal sync" in the README for the Supabase setup.</p>
-          <div className="row">
-            Supabase project URL
-            <input value={cfg.url} placeholder="https://xxxx.supabase.co" onChange={(e) => setCfg({ ...cfg, url: e.target.value })} onBlur={saveCfg} />
-          </div>
-          <div className="row">
-            Supabase anon public key
-            <input value={cfg.anonKey} placeholder="eyJhbGciOi…" onChange={(e) => setCfg({ ...cfg, anonKey: e.target.value })} onBlur={saveCfg} />
-          </div>
+          <p className="tiny">Sign in on each device to keep your journal pages, habits and notes the same everywhere. The first time, tap create account. After that, use sign in.</p>
+          <details className="tiny">
+            <summary>Supabase connection (already set up)</summary>
+            <div className="row">
+              project URL
+              <input value={cfg.url} placeholder="https://xxxx.supabase.co" onChange={(e) => setCfg({ ...cfg, url: e.target.value })} onBlur={saveCfg} />
+            </div>
+            <div className="row">
+              publishable (anon) key
+              <input value={cfg.anonKey} placeholder="sb_publishable_… or eyJ…" onChange={(e) => setCfg({ ...cfg, anonKey: e.target.value })} onBlur={saveCfg} />
+            </div>
+          </details>
           <form
             onSubmit={(e) => { e.preventDefault(); run(() => signIn(email, password)) }}
           >

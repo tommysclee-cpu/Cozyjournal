@@ -72,7 +72,7 @@ Without this, each device keeps its own journal. With it, every page you write s
 5. Get the two values the app needs: go to **Project Settings → API** (it may be called **Data API** / **API Keys**) and copy:
    - **Project URL**, which looks like `https://abcdefgh.supabase.co`
    - **anon public** key, a long text starting with `eyJ…`. Use this one, *not* the `service_role` secret.
-6. In Cozy Journal, go to **⚙ Settings → journal sync across devices**. Paste the URL and the anon key, enter your email and a password (at least 6 characters), and tap **create account**. On every other device, paste the same two values and tap **sign in**.
+6. In Cozy Journal, go to **⚙ Settings → journal sync across devices**. This copy of the app already has Tommy's project URL and key built in (`src/config.ts`), so skip the pasting. Otherwise, paste the URL and the anon key under "Supabase connection". Then enter your email and a password (at least 6 characters), and tap **create account**. On every other device, tap **sign in** with the same email and password.
 
 A small dot on the ⚙ button shows sync status: green is synced, yellow is syncing, red means there's a problem (open Settings to see it). The anon key is safe to have in the app. Row-level security in `schema.sql` means only your signed-in account can read or change your rows.
 
