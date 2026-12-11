@@ -80,6 +80,7 @@ code { background: #f3ede2; padding: 1px 5px; border-radius: 4px; font-size: 12p
   border: 1.5px solid #cbbfa8; background: #fffdf8; border-radius: 999px; padding: 5px 12px;
   font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap;
 }
+.sync-icon { margin-right: 5px; }
 .sync-pill.synced { color: #2f8a5d; border-color: #b6d9c3; }
 .sync-pill.error, .sync-pill.offline { color: #b43a3a; border-color: #e5b4b4; }
 main { padding: 22px 18px 60px; max-width: 1400px; margin: 0 auto; }
@@ -267,8 +268,43 @@ textarea.lined {
   font-size: 14px; box-shadow: var(--shadow);
 }
 
+/* ---------- week view ---------- */
+.view-switch { margin-left: 12px; }
+.week-title { position: relative; display: flex; align-items: baseline; gap: 14px; margin: 4px 0 22px; padding-left: 6px; }
+.week-title .tape { left: 60px; top: -8px; width: 96px; margin-left: 0; height: 20px; }
+.week-label { font-family: var(--hand); font-size: 40px; font-weight: 700; color: #5b4a8b; line-height: 1; }
+.week-range { font-family: var(--serif); font-size: 17px; color: var(--ink-soft); letter-spacing: .04em; }
+.week-spread { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.week-day { margin: 0; display: flex; flex-direction: column; gap: 8px; min-height: 260px; padding-top: 16px; }
+.week-day.today { box-shadow: 0 0 0 2.5px var(--accent), var(--shadow); }
+.week-day-head {
+  border: none; background: none; padding: 0 0 6px; display: flex; align-items: baseline; gap: 8px; text-align: left;
+  border-bottom: 1.5px dashed var(--paper-line); position: relative;
+}
+.week-dow { font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1; }
+.week-num { font-family: var(--serif); font-size: 15px; color: var(--ink-soft); }
+.week-day.today .week-num { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 8px; }
+.week-day-head .mood-dot { align-self: center; }
+.week-sticker { position: absolute; right: -4px; top: -10px; }
+.week-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.week-free { font-family: var(--hand); font-size: 18px; color: #bcae9d; }
+.week-add { align-self: flex-start; border: 1.5px dashed #d6cab7; background: transparent; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.week-add:hover { background: #f7f1e6; }
+.week-note { margin-top: auto; width: 100%; border: none; outline: none; background: transparent; }
+.week-notes { background: #fff8e6; }
+.week-notes ol { margin: 0 0 6px; padding-left: 22px; font-family: var(--hand); font-size: 20px; }
+.week-notes li { border-bottom: 1.5px dashed #eadcbd; }
+.week-notes input { width: 100%; border: none; background: transparent; outline: none; font-family: var(--hand); font-size: 20px; padding: 2px 0; }
+.week-notes textarea { width: 100%; border: none; outline: none; background-color: transparent; }
+.week-habits { margin-top: 22px; }
+.wh-grid { display: grid; gap: 6px 8px; align-items: center; max-width: 640px; }
+.wh-day { text-align: center; font-family: var(--serif); font-size: 13px; color: var(--ink-soft); }
+.wh-dot { justify-self: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #d9cfc0; background: #fff; padding: 0; }
+.wh-dot.on { border-color: var(--ink); }
+
 /* ---------- smaller screens (iPad portrait, phones) ---------- */
 @media (max-width: 1100px) {
+  .week-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .month-layout { grid-template-columns: minmax(0, 1fr) 36px; }
   .month-side { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
   .month-side .card { margin: 0; }
@@ -278,6 +314,17 @@ textarea.lined {
   .day-side .card { margin: 0; }
 }
 @media (max-width: 700px) {
+  .week-spread { grid-template-columns: minmax(0, 1fr); }
+  .week-day { min-height: 0; }
+  .view-switch { margin-left: 0; }
+  .sync-text { display: none; }
+  .sync-icon { margin: 0; }
+  .sync-pill { padding: 5px 9px; }
+  .month-nav { gap: 2px; }
+  .month-nav .icon { width: 32px; height: 32px; }
+  .month-nav-label { white-space: nowrap; font-size: 14px; }
+  .view-switch button { padding: 6px 9px; }
+  .wh-dot { width: 26px; height: 26px; }
   main { padding: 14px 8px 40px; }
   .month-nav-label { min-width: 0; font-size: 15px; }
   .brand { font-size: 22px; }

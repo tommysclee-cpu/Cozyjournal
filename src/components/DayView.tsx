@@ -12,6 +12,7 @@ type Props = {
   connected: boolean
   onGo: (key: string) => void
   onBack: () => void
+  backLabel: string
   onNewEvent: (key: string) => void
   onEditEvent: (e: CalEvent) => void
   onSaved: (key: string, page: DayPage) => void
@@ -86,7 +87,7 @@ export function DayView(p: Props) {
   return (
     <div className="day-layout">
       <header className="day-head">
-        <button className="plain" onClick={p.onBack}>‹ {MONTHS[date.getMonth()]}</button>
+        <button className="plain" onClick={p.onBack}>‹ {p.backLabel}</button>
         <div className="day-title">
           <span className="tape tape-yellow" />
           <span className="day-dow">{WEEKDAYS[date.getDay()]}</span>
