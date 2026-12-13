@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { DayPage, PlacedSticker, Stroke, Tool } from '../lib/store'
 import { STICKERS } from '../lib/stickers'
 import { Sticker } from './Sticker'
@@ -14,7 +14,12 @@ const HIGHLIGHTS = ['#f6e27a', '#f7b8c6', '#b8e3c4', '#b9d8f2', '#d9c7f0']
 
 type Snapshot = Pick<DayPage, 'strokes' | 'stickers'>
 
-export function JournalPage({ page, onChange }: { page: DayPage; onChange: (p: DayPage) => void }) {
+/**
+ * A paper page you can type on, write on with the Apple Pencil, and decorate with stickers.
+ * With children, the page shows a template (boxes, checklists, time slots) instead of the free text area,
+ * and Pencil ink and stickers go on top of it.
+ */
+export function JournalPage({ page, onChange, children }: { page: DayPage; onChange: (p: DayPage) => void; children?: ReactNode }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [scale, setScale] = useState(1)
@@ -237,7 +242,7 @@ export function JournalPage({ page, onChange }: { page: DayPage; onChange: (p: D
       <div className="toolbar" role="toolbar">
         <div className="seg">
           <button className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>Aa Type</button>
-          <button className={mode === 'draw' ? 'on' : ''} onClick={() => { setMode('draw'); setSelected(null) }}>✎ Draw</button>
+          <button className={mode === 'draw' ? 'on' : ''} onClick={() => { setMode('draw'); setSelected(null) }}>✎ {children ? 'Write over' : 'Draw'}</button>
           <button className={mode === 'sticker' ? 'on' : ''} onClick={() => { setMode('sticker'); setTrayOpen(true) }}>✿ Stickers</button>
         </div>
         {isInk && (
@@ -297,10 +302,13 @@ export function JournalPage({ page, onChange }: { page: DayPage; onChange: (p: D
 
       <div ref={wrapRef} className="page-wrap" style={{ height: PAGE_H * scale }}>
         <div
-          className={`page paper-${page.paper} mode-${mode}`}
+          className={`page paper-${children ? "template" : page.paper} mode-${mode}`}
           style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${scale})` }}
           onPointerDown={() => mode === 'sticker' && setSelected(null)}
         >
+          {children ? (
+            <div className="page-template" inert={mode !== 'type' || undefined}>{children}</div>
+          ) : (
           <textarea
             className="page-text"
             value={page.text}
@@ -309,6 +317,7 @@ export function JournalPage({ page, onChange }: { page: DayPage; onChange: (p: D
             readOnly={mode !== 'type'}
             tabIndex={mode === 'type' ? 0 : -1}
           />
+          )}
           <div className="sticker-layer">
             {page.stickers.map((s) => (
               <div
