@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MONTHS, WEEKDAYS, addDays, fromKey, friendlyTime, toKey } from '../lib/date'
-import { colorFor, eventDays, eventEnd, eventStart, isAllDay, type CalEvent } from '../lib/google'
-import { emptyDay, loadDay, saveDay, type DayPage, type Paper } from '../lib/store'
+import { colorFor, eventDays, eventEnd, eventStart, isAllDay, type CalEvent, type EventDraft } from '../lib/google'
+import { emptyDay, loadDay, saveDay, type DayPage, type Paper, type TemplateId } from '../lib/store'
 import { MOODS } from '../lib/stickers'
 import { JournalPage } from './JournalPage'
+import { DAY_TEMPLATES, TemplateBody } from './templates/Templates'
 
 type Props = {
   dateKey: string
@@ -15,6 +16,8 @@ type Props = {
   backLabel: string
   onNewEvent: (key: string) => void
   onEditEvent: (e: CalEvent) => void
+  onCreate: (d: EventDraft) => Promise<unknown>
+  defaultTemplate: TemplateId
   onSaved: (key: string, page: DayPage) => void
   remoteTick: number
 }
@@ -83,6 +86,7 @@ export function DayView(p: Props) {
     .sort((a, b) => Number(isAllDay(b)) - Number(isAllDay(a)) || eventStart(a).getTime() - eventStart(b).getTime()), [p.events, p.dateKey])
 
   const cur = page || emptyDay()
+  const style: TemplateId = cur.template ?? p.defaultTemplate
 
   return (
     <div className="day-layout">
@@ -122,6 +126,15 @@ export function DayView(p: Props) {
             })}
           </ul>
           {p.connected && <button className="btn small" onClick={() => p.onNewEvent(p.dateKey)}>+ add event</button>}
+        </div>
+
+        <div className="card">
+          <h3>page style</h3>
+          <div className="styles">
+            {DAY_TEMPLATES.map((t) => (
+              <button key={t.id} className={`style-chip tone-${t.tone} ${style === t.id ? 'on' : ''}`} onClick={() => page && change({ ...page, template: t.id })}>{t.name}</button>
+            ))}
+          </div>
         </div>
 
         <div className="card">
@@ -166,18 +179,34 @@ export function DayView(p: Props) {
           </div>
         )}
 
-        <div className="card">
+        {style === 'journal' && <div className="card">
           <h3>paper</h3>
           <div className="papers">
             {(['lines', 'dots', 'grid', 'plain'] as Paper[]).map((pp) => (
               <button key={pp} className={`paper-chip paper-${pp} ${cur.paper === pp ? 'on' : ''}`} onClick={() => page && change({ ...page, paper: pp })}>{pp}</button>
             ))}
           </div>
-        </div>
+        </div>}
       </aside>
 
       <section className="day-main">
-        {page ? <JournalPage key={`${p.dateKey}-${pageVersion}`} page={page} onChange={change} /> : <div className="loading">opening your page…</div>}
+        {page ? (
+          <JournalPage key={`${p.dateKey}-${pageVersion}`} page={page} onChange={change}>
+            {style !== 'journal' && (
+              <TemplateBody
+                id={style}
+                page={page}
+                set={(patch) => change({ ...page, ...patch })}
+                habits={p.habits}
+                dateKey={p.dateKey}
+                events={todays}
+                connected={p.connected}
+                onEditEvent={p.onEditEvent}
+                onCreate={p.onCreate}
+              />
+            )}
+          </JournalPage>
+        ) : <div className="loading">opening your page…</div>}
       </section>
     </div>
   )

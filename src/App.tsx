@@ -3,19 +3,25 @@ import { DayView } from './components/DayView'
 import { EventEditor } from './components/EventEditor'
 import { MonthView } from './components/MonthView'
 import { WeekView } from './components/WeekView'
+import { TemplateGallery } from './components/TemplateGallery'
+import { Welcome } from './components/Welcome'
+import { SwitchAccount } from './components/SwitchAccount'
 import { SettingsPanel } from './components/SettingsPanel'
 import { MONTHS, addDays, addMonths, fromKey, monthGrid, startOfMonth, startOfWeek, toKey } from './lib/date'
-import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type StoredToken } from './lib/google'
-import { askPersistentStorage, loadDays, loadSettings, saveSettings, type DayPage, type Settings } from './lib/store'
+import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type EventDraft, type StoredToken } from './lib/google'
+import { askPersistentStorage, loadDay, loadDays, loadSettings, saveDay, saveSettings, type DayPage, type Settings, type TemplateId } from './lib/store'
 import { useCalendar } from './lib/useCalendar'
 import { DEMO } from './lib/demo'
 import { startCloud, subscribeCloud, type CloudStatus } from './lib/cloud'
 
 type Editor = { event: CalEvent | null; dateKey: string } | null
-type View = 'month' | 'week'
+type View = 'month' | 'week' | 'pages'
 
 function savedView(): View {
-  try { return localStorage.getItem('cozy.view') === 'week' ? 'week' : 'month' } catch { return 'month' }
+  try {
+    const v = localStorage.getItem('cozy.view')
+    return v === 'week' || v === 'pages' ? v : 'month'
+  } catch { return 'month' }
 }
 
 export default function App() {
@@ -35,6 +41,11 @@ export default function App() {
   const [toast, setToast] = useState('')
 
   const [cloud, setCloud] = useState<CloudStatus | null>(null)
+  const [welcomed, setWelcomed] = useState(() => { try { return !!localStorage.getItem('cozy.welcomed') } catch { return true } })
+  const finishWelcome = () => {
+    setWelcomed(true)
+    try { localStorage.setItem('cozy.welcomed', '1') } catch { /* ignore */ }
+  }
 
   useEffect(() => {
     loadSettings().then(setSettings)
@@ -74,6 +85,7 @@ export default function App() {
     return startOfWeek(inMonth ? now : month, weekStartsOn)
   }, [weekKey, month, weekStartsOn])
   const showWeek = view === 'week' && !dayKey
+  const showPages = view === 'pages' && !dayKey
   const from = showWeek ? weekStart : grid[0]
   const to = showWeek ? addDays(weekStart, 7) : addDays(grid[grid.length - 1], 1)
 
@@ -118,7 +130,7 @@ export default function App() {
     try {
       // Safari only allows the Google window during the tap itself, so don't wait if the script is ready.
       if (!window.google?.accounts?.oauth2) await loadGis()
-      const t = await requestToken(clientId, !settings.googleConnectedOnce)
+      const t = await requestToken(clientId, !settings.googleConnectedOnce, cloud?.provider === 'google' ? cloud.email ?? undefined : undefined)
       setToken(t)
       updateSettings({ ...settings, clientId, googleConnectedOnce: true })
     } catch (e) {
@@ -130,6 +142,24 @@ export default function App() {
     forgetToken(true)
     setToken(null)
     if (settings) updateSettings({ ...settings, googleConnectedOnce: false })
+  }
+
+  // Events written on a template or a quick-add line. Errors show in the toast via cal.error.
+  const addEvent = useCallback(async (d: EventDraft) => {
+    await cal.create(d)
+    setToast(`Added "${d.summary}" to Google Calendar.`)
+  }, [cal])
+
+  /** Open today's page in a template. */
+  const openTodayAs = async (id: TemplateId) => {
+    const key = toKey(new Date())
+    const page = await loadDay(key)
+    if (page.template !== id) {
+      const next = { ...page, template: id }
+      await saveDay(key, next)
+      onSaved(key, next)
+    }
+    goDay(key)
   }
 
   const goDay = (key: string) => {
@@ -163,6 +193,7 @@ export default function App() {
           <div className="seg view-switch" role="tablist" aria-label="Calendar view">
             <button role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>month</button>
             <button role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => { setView('week'); setWeekKey(toKey(weekStart)) }}>week</button>
+            <button role="tab" aria-selected={view === 'pages'} className={view === 'pages' ? 'on' : ''} onClick={() => setView('pages')}>pages</button>
           </div>
         )}
         {!dayKey && view === 'month' && (
@@ -204,11 +235,23 @@ export default function App() {
             connected={connected}
             onGo={goDay}
             onBack={backFromDay}
-            backLabel={view === 'week' ? 'week' : MONTHS[fromKey(dayKey).getMonth()]}
+            backLabel={view === 'week' ? 'week' : view === 'pages' ? 'pages' : MONTHS[fromKey(dayKey).getMonth()]}
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: dayKey })}
+            onCreate={addEvent}
+            defaultTemplate={settings.defaultTemplate ?? 'journal'}
             onSaved={onSaved}
             remoteTick={remoteTick}
+          />
+        ) : showPages ? (
+          <TemplateGallery
+            defaultTemplate={settings.defaultTemplate ?? 'journal'}
+            onSetDefault={(id) => updateSettings({ ...settings, defaultTemplate: id })}
+            onPick={(t) => {
+              if (t.id === 'weekly') { setView('week'); setWeekKey(toKey(startOfWeek(new Date(), weekStartsOn))); return }
+              if (t.id === 'monthly') { setView('month'); setMonth(startOfMonth(new Date())); return }
+              void openTodayAs(t.id)
+            }}
           />
         ) : showWeek ? (
           <WeekView
@@ -220,6 +263,7 @@ export default function App() {
             onOpenDay={goDay}
             onNewEvent={(k) => setEditor({ event: null, dateKey: k })}
             onEditEvent={(e) => setEditor({ event: e, dateKey: toKey(new Date()) })}
+            onCreate={addEvent}
             onSaved={onSaved}
           />
         ) : (
@@ -259,6 +303,12 @@ export default function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
+
+ {!DEMO && cloud?.authReady && cloud.configured && !cloud.email && !welcomed && (
+        <Welcome onSkip={finishWelcome} onEmail={() => { finishWelcome(); setShowSettings(true) }} />
+      )}
+
+      {cloud?.switchFrom && <SwitchAccount from={cloud.switchFrom} email={cloud.email} />}
 
       {toast && <div className="toast" onClick={() => setToast('')}>{toast}</div>}
     </div>

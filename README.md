@@ -3,6 +3,9 @@
 A cozy, paper-style journal and planner for the web, made for Safari on iPad with Apple Pencil.
 
 - **Month calendar** with two-way **Google Calendar** sync. Your events show on the month. Add, edit or delete them here and the change goes straight to Google. Changes made elsewhere show up within a minute, or when you come back to the app.
+- **Page templates:** Daily page, To-do list, Work schedule, Bullet journal and Habits & mood, plus the weekly and monthly planners. Each is made of fill-in boxes, checklists, mood faces, stars and bubbles. Type, write in the boxes with the Apple Pencil, or tap **Write over** to ink and add stickers on top. Pick one from the **pages** tab, or change a day's style on its page.
+- **Calendar on the page:** the Work schedule fills its hours from Google Calendar, and writing in an empty hour adds an event. On the Daily page and in the week view, type something like `3pm coffee with Sam` to add it.
+- **Sign in with Google** so each person has their own private journal, the same on every device.
 - **Daily journal pages:** typed notes in a handwriting font, Apple Pencil drawing (pen with pressure, marker, highlighter, eraser), original doodle and word stickers, and lined, dotted, grid or plain paper.
 - **Week view:** a weekly spread with each day's Google events (add, edit, delete), a notes area per day, top priorities and a note to self for the week, and a tap-to-tick habit grid.
 - **Mood, habits and monthly focus:** pick a mood and tick habits each day. The month page shows a habit tracker, a "focus this month" list and notes.
@@ -97,3 +100,25 @@ src/
   components/JournalPage  typing, Apple Pencil ink, stickers, undo/redo
   components/EventEditor  create / edit / delete Google events
 ```
+
+## 5. Turn on "Continue with Google" (about 10 minutes, once)
+
+This lets anyone sign in with their Google account. Each account sees only its own journal (row-level security in `schema.sql`). Email and password sign-in keeps working.
+
+**A. In Google Cloud** (the same project as the calendar key):
+
+1. Open https://console.cloud.google.com/apis/credentials and click your **Cozy Journal web** OAuth client.
+2. Under **Authorized redirect URIs**, click **Add URI** and paste `https://cyitncdjlupaiqdocgsg.supabase.co/auth/v1/callback`. Click **Save**.
+3. On the same page, copy the **Client ID** and the **Client secret** (click the copy icon next to the secret; if none is shown, click **Add secret**).
+
+**B. In Supabase:**
+
+1. Open your project, then **Authentication → Sign In / Providers → Google**. Turn it **on**, paste the Client ID and Client secret, and click **Save**.
+2. Go to **Authentication → URL Configuration**. Set **Site URL** to `https://cozyjournal.vercel.app`. Under **Redirect URLs**, click **Add URL** and add `https://cozyjournal.vercel.app/**`. Click **Save**.
+
+**C. Sharing the app with other people:**
+
+- While the Google consent screen is in **Testing**, only people you add under **Google Auth Platform → Audience → Test users** can sign in and connect their calendar (up to 100 people).
+- Signing in only uses name and email, which Google doesn't need to review. Calendar access is a "sensitive" permission: to open it to anyone without adding them as test users, publish the app and complete Google's verification, which needs a privacy policy page and a short video of the app.
+- If you already have an email account with the same Gmail address, Google sign-in joins it to the same journal.
+- On a shared iPad, tick **also remove my pages from this device** before **sign out**. If a different person signs in on a device that still has someone else's pages, the app asks whether to start fresh or copy them in.

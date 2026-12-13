@@ -45,6 +45,8 @@ export function SettingsPanel({ settings, connected, onChange, onConnect, onDisc
         <span className="tape tape-sage" />
         <h2>settings</h2>
 
+        <CloudSection />
+
         <section>
           <h3>Google Calendar</h3>
           <p className="tiny">
@@ -80,8 +82,6 @@ export function SettingsPanel({ settings, connected, onChange, onConnect, onDisc
             onBlur={() => onChange({ ...settings, habits: habitText.split('\n').map((h) => h.trim()).filter(Boolean).slice(0, 8) })}
           />
         </section>
-
-        <CloudSection />
 
         <section>
           <h3>backup</h3>

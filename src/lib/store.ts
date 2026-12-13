@@ -1,7 +1,7 @@
 // Journal pages and settings, saved on this device in IndexedDB.
 
 import { DEFAULT_GOOGLE_CLIENT_ID } from '../config'
-import { createStore, entries as idbEntries, get as idbGet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
+import { createStore, clear as idbClear, entries as idbEntries, get as idbGet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
 
 // IndexedDB, or plain memory where the browser blocks it (some private or embedded views).
 let db: UseStore | null = null
@@ -57,7 +57,18 @@ export type Stroke = { tool: Tool; color: string; width: number; points: number[
 export type PlacedSticker = { uid: string; sticker: string; x: number; y: number; scale: number; rotate: number }
 export type Paper = 'dots' | 'lines' | 'grid' | 'plain'
 
+/** How a day page is laid out: a free journal page, or one of the fill-in templates. */
+export type TemplateId = 'journal' | 'daily' | 'todo' | 'work' | 'bullet' | 'habitmood'
+
+/** A line on a template: text and whether it is ticked (or, for bullet journal, its bullet kind). */
+export type Line = { text: string; done?: boolean; kind?: string }
+
+/** What is written into a template's boxes. Every template uses only the parts it needs. */
+export type Fields = Record<string, string | number | boolean | Line[] | Record<string, string> | null | undefined>
+
 export type DayPage = {
+  template?: TemplateId
+  fields?: Fields
   text: string
   mood: number | null
   habits: Record<string, boolean>
@@ -74,9 +85,11 @@ export type Settings = {
   weekStartsOn: 0 | 1
   habits: string[]
   googleConnectedOnce: boolean
+  /** The page style a new day starts with. */
+  defaultTemplate?: TemplateId
 }
 
-export const emptyDay = (): DayPage => ({ text: '', mood: null, habits: {}, strokes: [], stickers: [], paper: 'lines' })
+export const emptyDay = (): DayPage => ({ fields: {}, text: '', mood: null, habits: {}, strokes: [], stickers: [], paper: 'lines' })
 export const emptyWeek = (): WeekPage => ({ priorities: ['', '', ''], note: '' })
 export const emptyMonth = (): MonthPage => ({ focus: ['', '', '', '', ''], note: '' })
 
@@ -140,6 +153,11 @@ export async function importAll(json: string): Promise<number> {
   const pairs = Object.entries(parsed.data as Record<string, unknown>)
   await setMany(pairs as [IDBValidKey, unknown][], db)
   return pairs.length
+}
+
+/** Remove every journal page and setting from this device (used when someone signs out of a shared device). */
+export async function clearLocal() {
+  await safe(() => idbClear(db!), () => { mem.clear() })
 }
 
 /** Ask the browser not to clear our data when space runs low. */

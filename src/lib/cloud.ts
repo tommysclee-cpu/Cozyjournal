@@ -4,11 +4,15 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { DEFAULT_SUPABASE_KEY, DEFAULT_SUPABASE_URL } from '../config'
-import { allItemKeys, applyRemote, onLocalWrite, readItem } from './store'
+import { allItemKeys, applyRemote, clearLocal, onLocalWrite, readItem } from './store'
+import { forgetToken } from './google'
 
 const CONFIG_KEY = 'cozy.cloud'
 const DIRTY_KEY = 'cozy.cloudDirty'
 const CURSOR_KEY = 'cozy.cloudCursor'
+// Whose pages are on this device: the account that last synced here.
+const OWNER_KEY = 'cozy.deviceOwner'
+const OWNER_EMAIL_KEY = 'cozy.deviceOwnerEmail'
 const TABLE = 'journal_items'
 const EVERY_MS = 60_000
 
@@ -19,13 +23,23 @@ export type CloudStatus = {
   state: 'off' | 'idle' | 'syncing' | 'error' | 'offline'
   message: string
   lastSynced: Date | null
+  /** True once we know whether someone is signed in. */
+  authReady: boolean
+  /** How the signed-in person signed in: 'google' or 'email'. */
+  provider: string | null
+  /**
+   * Set when a different account signs in on a device that holds another account's pages.
+   * Sync waits until the person picks what to do (see resolveSwitch).
+   */
+  switchFrom: string | null
 }
 
 type Row = { key: string; value: unknown; stamp: number; updated_at: string }
 
 let client: SupabaseClient | null = null
 let userId: string | null = null
-let status: CloudStatus = { configured: false, email: null, state: 'off', message: '', lastSynced: null }
+let status: CloudStatus = { configured: false, email: null, state: 'off', message: '', lastSynced: null, authReady: false, provider: null, switchFrom: null }
+let paused = false
 const listeners = new Set<(s: CloudStatus) => void>()
 let pushTimer: number | undefined
 let running: Promise<void> | null = null
@@ -62,23 +76,83 @@ function connectClient(c: CloudConfig) {
   client = null
   userId = null
   if (!c.url || !c.anonKey) {
-    setStatus({ configured: false, email: null, state: 'off', message: '' })
+    setStatus({ configured: false, email: null, state: 'off', message: '', authReady: true })
     return
   }
   try {
-    client = createClient(c.url.trim(), c.anonKey.trim(), { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cozy.supabaseAuth' } })
+    client = createClient(c.url.trim(), c.anonKey.trim(), {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'cozy.supabaseAuth' },
+    })
   } catch (e) {
-    setStatus({ configured: false, state: 'error', message: (e as Error).message })
+    setStatus({ configured: false, state: 'error', message: (e as Error).message, authReady: true })
     return
   }
   setStatus({ configured: true })
   client.auth.onAuthStateChange((_event, session) => {
-    const id = session?.user?.id ?? null
+    const user = session?.user
+    const id = user?.id ?? null
     const changed = id !== userId
     userId = id
-    setStatus({ email: session?.user?.email ?? null, state: id ? status.state === 'off' ? 'idle' : status.state : 'off' })
-    if (id && changed) void firstSync()
+    const provider = (user?.app_metadata?.provider as string | undefined) ?? null
+    setStatus({ authReady: true, email: user?.email ?? null, provider, state: id ? status.state === 'off' ? 'idle' : status.state : 'off' })
+    if (!id || !changed) return
+    // Supabase calls this from inside its own lock: start the sync after it returns.
+    window.setTimeout(() => void claimDevice(id, user?.email ?? ''), 0)
   })
+  // Clean the sign-in code out of the address bar after coming back from Google.
+  if (/[?&]code=/.test(window.location.search)) {
+    void client.auth.getSession().finally(() => {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('code')
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    })
+  }
+}
+
+// ---------- whose pages are on this device ----------
+
+function owner() {
+  try { return localStorage.getItem(OWNER_KEY) } catch { return null }
+}
+function setOwner(id: string, email: string) {
+  try { localStorage.setItem(OWNER_KEY, id); localStorage.setItem(OWNER_EMAIL_KEY, email) } catch { /* ignore */ }
+}
+
+async function claimDevice(id: string, email: string) {
+  const prev = owner()
+  if (prev && prev !== id) {
+    // Someone else's pages are here. Don't mix them into this account without asking.
+    paused = true
+    let prevEmail = ''
+    try { prevEmail = localStorage.getItem(OWNER_EMAIL_KEY) || '' } catch { /* ignore */ }
+    setStatus({ switchFrom: prevEmail || 'another account', state: 'idle' })
+    return
+  }
+  paused = false
+  setOwner(id, email)
+  await firstSync()
+}
+
+/**
+ * After a different account signed in on this device:
+ * 'merge' copies the pages already here into the new account; 'fresh' removes them from this device
+ * (they stay safe in the other account) and loads the new account's pages.
+ */
+export async function resolveSwitch(choice: 'merge' | 'fresh') {
+  if (!userId) return
+  if (choice === 'fresh') {
+    if (dirty().size) throw new Error(`Some changes on this device haven't synced to ${status.switchFrom} yet. Sign back in to that account first so nothing is lost, or copy them into this account.`)
+    await clearLocal()
+    forgetToken()
+    try { localStorage.removeItem(`cozy.cloudSeeded.${userId}`); localStorage.removeItem(`${CURSOR_KEY}.${userId}`) } catch { /* ignore */ }
+  } else {
+    try { localStorage.removeItem(`cozy.cloudSeeded.${userId}`) } catch { /* ignore */ }
+  }
+  paused = false
+  setOwner(userId, status.email || '')
+  setStatus({ switchFrom: null })
+  await firstSync()
+  if (choice === 'fresh') window.location.reload()
 }
 
 // ---------- dirty queue ----------
@@ -114,7 +188,7 @@ async function firstSync() {
 
 /** Pull changes from other devices, then push ours. Safe to call any time. */
 export function syncNow(): Promise<void> {
-  if (!client || !userId) return Promise.resolve()
+  if (!client || !userId || paused) return Promise.resolve()
   if (running) {
     again = true
     return running
@@ -208,9 +282,38 @@ export async function signUp(email: string, password: string): Promise<string> {
   return data.session ? 'Account created. Syncing now.' : 'Check your email to confirm the account, then sign in here.'
 }
 
-export async function signOut() {
+/** Sign in with Google. The browser goes to Google and comes back to the app signed in. */
+export async function signInWithGoogle() {
+  if (!client) throw new Error('Journal sync is not set up.')
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: 'select_account' } },
+  })
+  if (error) throw new Error(error.message)
+}
+
+/**
+ * Sign out. With clearDevice, everything is synced first and then removed from this device,
+ * so the next person on a shared iPad starts with an empty journal.
+ */
+export async function signOut(clearDevice = false) {
+  if (clearDevice && !paused) {
+    await syncNow()
+    if (status.state === 'error' || status.state === 'offline' || dirty().size) {
+      throw new Error('Could not finish syncing, so your pages were kept on this device. Try again when you are online.')
+    }
+  }
   await client?.auth.signOut()
-  setStatus({ email: null, state: 'off' })
+  setStatus({ email: null, provider: null, state: 'off', switchFrom: null })
+  paused = false
+  if (clearDevice) {
+    await clearLocal()
+    forgetToken(true)
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('cozy.') && k !== CONFIG_KEY) localStorage.removeItem(k)
+    } catch { /* ignore */ }
+    window.location.reload()
+  }
 }
 
 // ---------- start ----------

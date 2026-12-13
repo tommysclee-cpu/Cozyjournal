@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MONTHS, WEEKDAYS, addDays, friendlyTime, toKey } from '../lib/date'
-import { colorFor, eventDays, eventEnd, eventStart, isAllDay, type CalEvent } from '../lib/google'
+import { colorFor, eventDays, eventEnd, eventStart, isAllDay, type CalEvent, type EventDraft } from '../lib/google'
+import { quickDraft } from '../lib/quickadd'
 import { emptyDay, loadDays, loadWeek, saveDay, saveWeek, type DayPage, type WeekPage } from '../lib/store'
 import { MOODS } from '../lib/stickers'
 import { Sticker } from './Sticker'
@@ -14,6 +15,7 @@ type Props = {
   onOpenDay: (key: string) => void
   onNewEvent: (key: string) => void
   onEditEvent: (e: CalEvent) => void
+  onCreate: (d: EventDraft) => Promise<unknown>
   onSaved: (key: string, page: DayPage) => void
 }
 
@@ -118,7 +120,7 @@ export function WeekView(p: Props) {
                 })}
                 {!list.length && p.connected && <li className="week-free">free day ✿</li>}
               </ul>
-              {p.connected && <button className="week-add" onClick={() => p.onNewEvent(key)}>+ event</button>}
+              {p.connected && <QuickAdd dateKey={key} onCreate={p.onCreate} onMore={() => p.onNewEvent(key)} />}
 
               <textarea
                 className="lined week-note"
@@ -226,5 +228,31 @@ function WeekNotes({ weekKey, remoteTick }: { weekKey: string; remoteTick: numbe
         onChange={(e) => page && change({ ...page, note: e.target.value })}
       />
     </section>
+  )
+}
+
+/** "3pm coffee" + return adds an event to that day. The ⋯ button opens the full event form. */
+function QuickAdd({ dateKey, onCreate, onMore }: { dateKey: string; onCreate: (d: EventDraft) => Promise<unknown>; onMore: () => void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async () => {
+    const d = quickDraft(dateKey, text)
+    if (!d || busy) return
+    setBusy(true)
+    try { await onCreate(d); setText('') } catch { /* error shows in the app; keep the text */ } finally { setBusy(false) }
+  }
+  return (
+    <div className="week-quick">
+      <input
+        value={text}
+        disabled={busy}
+        placeholder={busy ? 'adding…' : '+ add, e.g. 3pm coffee'}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void send() } }}
+      />
+      {text.trim()
+        ? <button className="week-add" onClick={() => void send()} disabled={busy}>add</button>
+        : <button className="week-add" onClick={onMore} aria-label="Add an event with more details">⋯</button>}
+    </div>
   )
 }

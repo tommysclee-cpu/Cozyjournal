@@ -38,6 +38,7 @@ type Gis = {
       initTokenClient: (cfg: {
         client_id: string
         scope: string
+        login_hint?: string
         callback: (r: TokenResponse) => void
         error_callback?: (e: { type: string; message?: string }) => void
       }) => TokenClient
@@ -76,13 +77,15 @@ let pending: { resolve: (t: StoredToken) => void; reject: (e: Error) => void } |
  * Ask Google for an access token. Must be called straight from a tap (Safari blocks popups otherwise),
  * after loadGis() has finished.
  */
-export function requestToken(clientId: string, firstTime: boolean): Promise<StoredToken> {
+export function requestToken(clientId: string, firstTime: boolean, loginHint?: string): Promise<StoredToken> {
   const gis = window.google
   if (!gis?.accounts?.oauth2) return Promise.reject(new Error('Google sign-in is still loading. Try again in a moment.'))
-  if (!client || clientFor !== clientId) {
+  if (!client || clientFor !== `${clientId}|${loginHint || ''}`) {
     client = gis.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: SCOPE,
+      // Suggest the Google account the person signed in to Cozy Journal with.
+      login_hint: loginHint || undefined,
       callback: (r) => {
         const p = pending
         pending = null
@@ -101,7 +104,7 @@ export function requestToken(clientId: string, firstTime: boolean): Promise<Stor
         p?.reject(new Error(e.type === 'popup_closed' ? 'The Google window was closed.' : e.message || 'Google sign-in failed.'))
       },
     })
-    clientFor = clientId
+    clientFor = `${clientId}|${loginHint || ''}`
   }
   return new Promise((resolve, reject) => {
     pending = { resolve, reject }
