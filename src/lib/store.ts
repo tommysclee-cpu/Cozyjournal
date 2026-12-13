@@ -1,7 +1,7 @@
 // Journal pages and settings, saved on this device in IndexedDB.
 
 import { DEFAULT_GOOGLE_CLIENT_ID } from '../config'
-import { createStore, entries as idbEntries, get as idbGet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
+import { createStore, clear as idbClear, entries as idbEntries, get as idbGet, setMany as idbSetMany, getMany as idbGetMany, type UseStore } from 'idb-keyval'
 
 // IndexedDB, or plain memory where the browser blocks it (some private or embedded views).
 let db: UseStore | null = null
@@ -153,6 +153,11 @@ export async function importAll(json: string): Promise<number> {
   const pairs = Object.entries(parsed.data as Record<string, unknown>)
   await setMany(pairs as [IDBValidKey, unknown][], db)
   return pairs.length
+}
+
+/** Remove every journal page and setting from this device (used when someone signs out of a shared device). */
+export async function clearLocal() {
+  await safe(() => idbClear(db!), () => { mem.clear() })
 }
 
 /** Ask the browser not to clear our data when space runs low. */

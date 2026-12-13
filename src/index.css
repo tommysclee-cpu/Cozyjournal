@@ -467,3 +467,14 @@ textarea.lined {
 .tschedule-hint { margin-top: 6px; }
 .tpl-todo .tbox:first-of-type { flex: 1; }
 .grow-box { display: flex; flex-direction: column; }
+
+/* ---------- sign-in ---------- */
+.google-btn { display: inline-flex; align-items: center; gap: 10px; background: #fff; color: var(--ink); border-color: #cbbfa8; }
+.google-g { flex: none; }
+.or-line { margin-top: 12px; }
+.tiny-check { font-size: 13px; color: var(--ink-soft); font-weight: 400; }
+.welcome { text-align: center; }
+.welcome p { margin: 6px 0; }
+.welcome-mark { font-size: 40px; color: var(--accent); line-height: 1; }
+.welcome-actions { display: grid; gap: 10px; justify-items: center; margin-top: 18px; }
+.welcome-actions .tiny { margin-top: -4px; }

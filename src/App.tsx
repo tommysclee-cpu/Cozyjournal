@@ -4,6 +4,8 @@ import { EventEditor } from './components/EventEditor'
 import { MonthView } from './components/MonthView'
 import { WeekView } from './components/WeekView'
 import { TemplateGallery } from './components/TemplateGallery'
+import { Welcome } from './components/Welcome'
+import { SwitchAccount } from './components/SwitchAccount'
 import { SettingsPanel } from './components/SettingsPanel'
 import { MONTHS, addDays, addMonths, fromKey, monthGrid, startOfMonth, startOfWeek, toKey } from './lib/date'
 import { forgetToken, loadGis, loadToken, requestToken, type CalEvent, type EventDraft, type StoredToken } from './lib/google'
@@ -39,6 +41,11 @@ export default function App() {
   const [toast, setToast] = useState('')
 
   const [cloud, setCloud] = useState<CloudStatus | null>(null)
+  const [welcomed, setWelcomed] = useState(() => { try { return !!localStorage.getItem('cozy.welcomed') } catch { return true } })
+  const finishWelcome = () => {
+    setWelcomed(true)
+    try { localStorage.setItem('cozy.welcomed', '1') } catch { /* ignore */ }
+  }
 
   useEffect(() => {
     loadSettings().then(setSettings)
@@ -123,7 +130,7 @@ export default function App() {
     try {
       // Safari only allows the Google window during the tap itself, so don't wait if the script is ready.
       if (!window.google?.accounts?.oauth2) await loadGis()
-      const t = await requestToken(clientId, !settings.googleConnectedOnce)
+      const t = await requestToken(clientId, !settings.googleConnectedOnce, cloud?.provider === 'google' ? cloud.email ?? undefined : undefined)
       setToken(t)
       updateSettings({ ...settings, clientId, googleConnectedOnce: true })
     } catch (e) {
@@ -296,6 +303,12 @@ export default function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
+
+ {!DEMO && cloud?.authReady && cloud.configured && !cloud.email && !welcomed && (
+        <Welcome onSkip={finishWelcome} onEmail={() => { finishWelcome(); setShowSettings(true) }} />
+      )}
+
+      {cloud?.switchFrom && <SwitchAccount from={cloud.switchFrom} email={cloud.email} />}
 
       {toast && <div className="toast" onClick={() => setToast('')}>{toast}</div>}
     </div>
