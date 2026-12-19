@@ -172,6 +172,18 @@ export function Bubbles({ f, name, options }: { f: FieldsApi; name: string; opti
   )
 }
 
+/** A 1 to N rating as a row of numbered circles. Tap the chosen one again to clear it. */
+export function Scale({ f, name, max = 10, label }: { f: FieldsApi; name: string; max?: number; label: string }) {
+  const v = f.get<number>(name, 0)
+  return (
+    <div className="tscale" role="group" aria-label={label}>
+      {Array.from({ length: max }, (_, i) => (
+        <button key={i} type="button" className={i + 1 === v ? 'on' : i + 1 < v ? 'below' : ''} aria-pressed={i + 1 === v} aria-label={`${label} ${i + 1} of ${max}`} onClick={() => f.put(name, v === i + 1 ? 0 : i + 1)}>{i + 1}</button>
+      ))}
+    </div>
+  )
+}
+
 /** Water glasses to tick off. */
 export function Cups({ f, name, count = 8 }: { f: FieldsApi; name: string; count?: number }) {
   const v = f.get<number>(name, 0)

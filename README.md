@@ -3,7 +3,7 @@
 A cozy, paper-style journal and planner for the web, made for Safari on iPad with Apple Pencil.
 
 - **Month calendar** with two-way **Google Calendar** sync. Your events show on the month. Add, edit or delete them here and the change goes straight to Google. Changes made elsewhere show up within a minute, or when you come back to the app.
-- **Page templates:** Daily page, To-do list, Work schedule, Bullet journal and Habits & mood, plus the weekly and monthly planners. Each is made of fill-in boxes, checklists, mood faces, stars and bubbles. Type, write in the boxes with the Apple Pencil, or tap **Write over** to ink and add stickers on top. Pick one from the **pages** tab, or change a day's style on its page.
+- **Page templates:** Daily page, To-do list, Work schedule, Bullet journal, Habits & mood and Gratitude & reflection, plus the weekly and monthly planners. Each is made of fill-in boxes, checklists, mood faces, stars and bubbles. Type, write in the boxes with the Apple Pencil, or tap **Write over** to ink and add stickers on top. Pick one from the **pages** tab, or change a day's style on its page.
 - **Calendar on the page:** the Work schedule fills its hours from Google Calendar, and writing in an empty hour adds an event. On the Daily page and in the week view, type something like `3pm coffee with Sam` to add it.
 - **Sign in with Google** so each person has their own private journal, the same on every device.
 - **Daily journal pages:** typed notes in a handwriting font, Apple Pencil drawing (pen with pressure, marker, highlighter, eraser), original doodle and word stickers, and lined, dotted, grid or plain paper.

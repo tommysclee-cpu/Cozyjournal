@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { MONTHS, WEEKDAYS, fromKey } from '../../lib/date'
 import type { DayPage, TemplateId } from '../../lib/store'
 import { PlansList, Schedule, type CalProps } from './calendar'
-import { BULLETS, Box, BulletLog, Bubbles, Checklist, Cups, HabitTicks, Lines, MoodFaces, Notes, Stars, fieldsApi, type Patch } from './parts'
+import { BULLETS, Box, BulletLog, Bubbles, Checklist, Cups, HabitTicks, Lines, MoodFaces, Notes, Scale, Stars, fieldsApi, type Patch } from './parts'
 
 export type TemplateProps = CalProps & {
   page: DayPage
@@ -38,6 +38,8 @@ export const TEMPLATES: TemplateInfo[] = [
     thumb: [[3, 9, 20, 3, E], [3, 13, 20, 20, '#f7efe4'], [25, 9, 12, 3, S], [25, 13, 12, 8, '#f7efe4'], [25, 23, 12, 3, L], [25, 27, 12, 6, '#f7efe4'], [3, 35, 34, 3, B], [3, 39, 16, 9, '#f7efe4'], [21, 39, 16, 9, '#f7efe4']] },
   { id: 'habitmood', name: 'Habits & mood', blurb: 'Mood, energy, sleep, water and your habits, which roll up into the month view.', tone: 'butter',
     thumb: [[3, 9, 34, 8, B], [3, 19, 16, 3, S], [3, 23, 16, 14, '#f7efe4'], [21, 19, 16, 3, K], [21, 23, 16, 6, '#f7efe4'], [21, 31, 16, 6, '#f7efe4'], [3, 39, 34, 9, L]] },
+  { id: 'gratitude', name: 'Gratitude & reflection', blurb: 'Rate your day 1 to 10, then gratitude, an affirmation, wins, lessons, tomorrow, a reward and a brain dump.', tone: 'sage',
+    thumb: [[3, 9, 34, 4, B], [3, 15, 16, 3, S], [3, 19, 16, 7, '#f7efe4'], [21, 15, 16, 3, L], [21, 19, 16, 7, '#f7efe4'], [3, 28, 16, 3, P], [3, 32, 16, 6, '#f7efe4'], [21, 28, 16, 3, K], [21, 32, 16, 6, '#f7efe4'], [3, 40, 34, 3, E], [3, 44, 34, 5, '#f7efe4']] },
   { id: 'journal', name: 'Free journal', blurb: 'A blank lined, dotted or grid page for writing, drawing and stickers.', tone: 'pink',
     thumb: Array.from({ length: 10 }, (_, i) => [3, 10 + i * 4, 34, 0.6, '#e6dccd'] as [number, number, number, number, string]) },
 ]
@@ -171,12 +173,42 @@ function HabitMood(p: TemplateProps) {
   )
 }
 
+function Gratitude(p: TemplateProps) {
+  const f = fieldsApi(p.page, p.set)
+  return (
+    <div className="tpl tpl-gratitude">
+      <Title name="Gratitude & reflection" dateKey={p.dateKey}><MoodFaces page={p.page} set={p.set} size={40} /></Title>
+      <Box title="rate my day" tone="butter" aside={<span className="tscore">{f.get<number>('rating', 0) || '–'} / 10</span>}>
+        <Scale f={f} name="rating" label="Day rating" />
+      </Box>
+      <div className="tcols even">
+        <div className="tcol">
+          <Box title="grateful for" tone="sage"><Lines f={f} name="grateful" rows={3} /></Box>
+          <Box title="excited about" tone="pink"><Lines f={f} name="excited" rows={2} /></Box>
+          <Box title="wins of the day" tone="butter"><Lines f={f} name="wins" rows={3} /></Box>
+        </div>
+        <div className="tcol">
+          <Box title="affirmation" tone="lav"><Notes f={f} name="affirmation" rows={2} placeholder="I am…" /></Box>
+          <Box title="I'll make today great by" tone="sky"><Lines f={f} name="makeGreat" rows={2} /></Box>
+          <Box title="what I learned" tone="peach"><Lines f={f} name="learned" rows={3} /></Box>
+        </div>
+      </div>
+      <div className="tcols even">
+        <Box title="looking forward to tomorrow" tone="sky"><Lines f={f} name="tomorrow" rows={2} /></Box>
+        <Box title="my reward" tone="pink"><Lines f={f} name="reward" rows={2} placeholder={['a treat for a good day']} /></Box>
+      </div>
+      <Box title="brain dump" tone="lav" className="grow-box"><Notes f={f} name="brainDump" rows={6} /></Box>
+    </div>
+  )
+}
+
 const BODIES: Record<Exclude<TemplateId, 'journal'>, (p: TemplateProps) => ReactNode> = {
   daily: Daily,
   todo: Todo,
   work: Work,
   bullet: Bullet,
   habitmood: HabitMood,
+  gratitude: Gratitude,
 }
 
 /** The template's boxes, or null for the free journal page. */

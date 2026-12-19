@@ -449,6 +449,14 @@ textarea.lined {
   padding: 4px 14px; font-family: var(--hand); font-size: 21px; font-weight: 700;
 }
 .tbubbles button.on { background: var(--tone); }
+.tscale { display: flex; gap: 6px; justify-content: space-between; }
+.tscale button {
+  flex: 1; max-width: 52px; aspect-ratio: 1; border: 2px solid var(--ink); background: #fff; border-radius: 999px;
+  padding: 0; font-family: var(--hand); font-size: 22px; font-weight: 700; line-height: 1; color: var(--ink);
+}
+.tscale button.below { background: color-mix(in srgb, var(--tone) 45%, #fff); }
+.tscale button.on { background: var(--tone); transform: scale(1.08); }
+.tscore { pointer-events: auto; background: var(--paper); border-radius: 999px; padding: 0 6px; font-size: 21px; }
 .tcups { display: flex; gap: 4px; flex-wrap: wrap; }
 .tcups button { border: none; background: none; padding: 0; }
 
