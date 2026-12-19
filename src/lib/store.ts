@@ -58,7 +58,7 @@ export type PlacedSticker = { uid: string; sticker: string; x: number; y: number
 export type Paper = 'dots' | 'lines' | 'grid' | 'plain'
 
 /** How a day page is laid out: a free journal page, or one of the fill-in templates. */
-export type TemplateId = 'journal' | 'daily' | 'todo' | 'work' | 'bullet' | 'habitmood'
+export type TemplateId = 'journal' | 'daily' | 'todo' | 'work' | 'bullet' | 'habitmood' | 'gratitude'
 
 /** A line on a template: text and whether it is ticked (or, for bullet journal, its bullet kind). */
 export type Line = { text: string; done?: boolean; kind?: string }
